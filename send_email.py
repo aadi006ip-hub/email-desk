@@ -53,10 +53,16 @@ def send_mail(recipient_mail: str, subject: str, body: str, *, settings: Setting
         return DeliveryResult(status="failed", message="Gmail authentication failed. Verify the new app password and sender account.")
     except (smtplib.SMTPRecipientsRefused, smtplib.SMTPSenderRefused, smtplib.SMTPDataError):
         return DeliveryResult(status="failed", message="Gmail rejected the message or recipient.")
-    except (OSError, smtplib.SMTPException):
+    except (OSError, smtplib.SMTPException) as e:
+        print(
+            f"SMTP error: {type(e).__name__}, "
+            f"errno={getattr(e, 'errno', None)}, "
+            f"code={getattr(e, 'smtp_code', None)}",
+            flush=True
+        )
         if sending:
             return DeliveryResult(status="uncertain", message="The connection failed during sending. Check Gmail Sent before attempting another email.")
-        return DeliveryResult(status="failed", message="SMTP connection failed before sending. Verify network access and STARTTLS.")
+            return DeliveryResult(status="failed", message="SMTP connection failed before sending. Verify network access and STARTTLS.")
     finally:
         if server is not None:
             try:
