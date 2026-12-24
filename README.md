@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/email-desk-logo.png" alt="Email Desk logo" width="140">
+  <img src="email-desk-logo.png" alt="Email Desk logo" width="140">
 </p>
 <h1 align="center">Email Desk</h1>
 <h3 align="center">Agentic AI Email Assistant</h3>
