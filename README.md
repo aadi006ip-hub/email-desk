@@ -18,7 +18,7 @@
 
 <p align="center">&nbsp;</p>
 <p align="center">
-  <a href="https://email-desk-2zezdrugnbu5vttzxkgnxy.streamlit.app/">
+  <a href="https://email-desk-2zezdrugnbu5vttzxkgrxy.streamlit.app/">
     <img src="https://img.shields.io/badge/LAUNCH%20EMAIL%20DESK-713DE0?style=for-the-badge&amp;logo=streamlit&amp;logoColor=white" alt="Launch Email Desk">
   </a>
 </p>
