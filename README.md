@@ -1,162 +1,153 @@
 # Email Desk
 
-Email Desk is an AI-powered email assistant that turns natural-language requests into professional email drafts. Built with LangGraph, Groq and Streamlit, it supports iterative revisions and real Gmail delivery with explicit human approval.
+Email Desk is an agentic AI email assistant that turns natural-language requests into email drafts, supports manual edits and AI revisions, and sends the final email only after explicit human approval.
 
 ## Features
 
-- Extracts recipient details and email purpose using structured LLM output.
-- Generates email subjects and bodies from natural-language instructions.
-- Supports manual editing and feedback-based AI revisions.
-- Pauses the workflow for human review before sending.
-- Sends the approved email through Gmail SMTP over STARTTLS.
-- Validates recipients and content, checks common unresolved placeholders, and prevents repeated delivery attempts for the same workflow using SQLite.
-- Provides a Streamlit interface with session-based conversation history and delivery status.
+- Groq-powered recipient extraction, drafting and feedback-based revision.
+- LangGraph workflow with human-in-the-loop interruption and conditional routing.
+- Gmail API delivery via HTTPS and OAuth 2.0 (recommended for Streamlit Cloud); optional Gmail STARTTLS for local use.
+- Recipient allowlist, validated drafts, sender-account verification and SQLite delivery claims.
+- Private access-code gate, session-local conversation history, and a credential-free demo.
 
-## Tech Stack
-
-| Component | Technology |
-| --- | --- |
-| Language | Python |
-| Agent orchestration | LangGraph, LangChain |
-| LLM | Groq (GPT-OSS 20B) |
-| Structured output | Pydantic |
-| Frontend | Streamlit |
-| Email delivery | Gmail SMTP, STARTTLS |
-| State and delivery tracking | InMemorySaver, SQLite |
-| Testing and CI | Pytest, GitHub Actions |
+**Tech stack:** Python, LangGraph, LangChain, Groq (GPT-OSS 20B), Streamlit, Pydantic, Gmail API, OAuth 2.0, SMTP, SQLite, Pytest.
 
 ## Workflow
 
 ```mermaid
 flowchart TD
-    Start([Start]) --> Extract[Extract recipient and purpose]
-    Extract --> Draft[Generate email draft]
-    Draft --> Review{Human review}
-    Review -->|Edit| Review
-    Review -->|Request revision| Revise[Revise existing draft]
-    Revise --> Review
-    Review -->|Cancel| Cancel([Cancelled])
-    Review -->|Approve| Validate[Validate approved email]
-    Validate -->|Invalid| Review
-    Validate -->|Valid| Claim[Check delivery claim]
-    Claim -->|New attempt| Send[Send email via Gmail SMTP]
-    Claim -->|Already attempted| Block([Block duplicate])
-    Send --> Status([Return delivery status])
+    A[Describe email] --> B[Extract recipient and purpose]
+    B --> C[Generate draft]
+    C --> D{Human review}
+    D -->|Edit| D
+    D -->|Feedback| E[Revise draft]
+    E --> D
+    D -->|Cancel| F[Stop]
+    D -->|Approve| G[Validate content and claim delivery]
+    G --> H[Send using Gmail API or SMTP]
+    H --> I[Display delivery result]
 ```
 
-LangGraph coordinates the workflow and maintains its state. The review node uses `interrupt()` to pause execution and `Command(resume=...)` to continue with the user's decision. Email delivery is handled by a separate deterministic node, not directly by the LLM.
+The LLM does not have a send tool. The separate delivery node runs only after a structured approval (LangGraph `interrupt()` and `Command(resume=...)`) and checks the exact approved content. The approval workflow does not automatically retry an uncertain send.
 
-## Project Structure
+## Project structure
 
 ```text
 email-desk/
-├── app.py              # Streamlit UI
-├── agent.py            # LangGraph workflow
-├── llm_service.py      # Extraction, drafting and revision
-├── schemas.py          # State and Pydantic models
-├── send_email.py       # Gmail SMTP integration
-├── ledger.py           # SQLite delivery tracking
-├── config.py           # Environment configuration
-├── demo_workflow.py    # Offline workflow example
-├── tests/              # Automated tests
-├── requirements.txt
+├── app.py                    # Streamlit UI
+├── agent.py                  # LangGraph workflow
+├── llm_service.py            # AI composition and safe demo
+├── schemas.py                # Typed state and validation
+├── config.py                 # Configuration and allowlist
+├── send_email.py             # Gmail API and SMTP delivery
+├── setup_gmail.py            # One-time local OAuth authorization
+├── ledger.py                 # SQLite delivery claims
+├── tests/                    # Workflow, transport and UI tests
+├── .github/workflows/ci.yml   # Automated tests
+├── .streamlit/               # Theme and example secrets (not actual secrets)
 ├── .env.example
+├── .gitignore
+├── requirements.txt
+├── requirements-dev.txt
 └── README.md
 ```
 
-## Getting Started
+## Run locally
 
 Python 3.12 is the tested runtime.
 
-```bash
-git clone https://github.com/aadi006ip-hub/email-desk.git
-cd email-desk
-python -m venv .venv
-```
-
-Activate the virtual environment:
-
 ```powershell
-# Windows PowerShell
+# Windows PowerShell, from the project directory
+python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-Copy-Item .env.example .env
-```
-
-```bash
-# macOS/Linux
-source .venv/bin/activate
-cp .env.example .env
-```
-
-Install dependencies and run the app:
-
-```bash
 python -m pip install -r requirements.txt
+Copy-Item .env.example .env
 python -m streamlit run app.py
 ```
 
-Open [http://localhost:8501](http://localhost:8501).
+On macOS/Linux, activate with `source .venv/bin/activate` and copy the template with `cp .env.example .env`. Do not overwrite an existing .env without backing it up privately.
 
-### Environment Configuration
+By default the app runs in offline demo mode at http://localhost:8501.
 
-The default configuration runs an offline demo without credentials or email delivery. For real AI drafting and Gmail delivery, configure your local `.env` file:
+## Enable real AI and Gmail delivery
 
-```dotenv
-APP_MODE=live
-GROQ_API_KEY=your_groq_api_key
-GROQ_MODEL=openai/gpt-oss-20b
-SMTP_EMAIL=your_email@gmail.com
-SMTP_APP_PASSWORD=your_gmail_app_password
-APP_ACCESS_CODE=your_strong_access_code
-SMTP_ALLOWED_RECIPIENTS=your_email@gmail.com
-LEDGER_PATH=data/delivery.sqlite3
+### 1. Prepare Groq and access code
+
+Create a key at [Groq Console](https://console.groq.com/keys). Set a unique access code of at least 16 characters, for example generated with:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(24))"
 ```
 
-- Obtain a Groq API key from the [Groq Console](https://console.groq.com/keys).
-- Create a [Google App Password](https://myaccount.google.com/apppasswords) after enabling 2-Step Verification. Use the app password, not your Gmail login password.
-- Set an access code of at least 16 characters. Generate one with `python -c "import secrets; print(secrets.token_urlsafe(24))"`.
-- Add trusted recipient addresses to the comma-separated allowlist. By default, live sending is limited to the configured sender's address.
-- Keep `.env` and your credentials private.
+### 2. Authorize Gmail API (recommended for Streamlit Cloud)
 
-### Operating Modes
+1. Open [Google Cloud Console](https://console.cloud.google.com/) and create or select a project.
+2. Enable the [Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com).
+3. In Google Auth Platform, configure Branding and Audience. For a personal Gmail account, use External; if in Testing, add your own Gmail as a test user.
+4. Configure the requested scopes in Data Access: `https://www.googleapis.com/auth/gmail.send`, `openid` and `https://www.googleapis.com/auth/userinfo.email`. They permit sending and identifying the authorized account, not reading inbox messages.
+5. Under Clients, create an OAuth client of type **Desktop app**. Download its JSON to a private location outside the repository.
+6. On your computer, with dependencies installed, run:
 
-| Configuration | AI generation | Delivery |
-| --- | --- | --- |
-| Demo without Groq key | Offline templates | Simulated |
-| Demo with Groq key and access code | Groq LLM | Simulated |
-| Live with configured credentials | Groq LLM | Real Gmail SMTP |
+```powershell
+python setup_gmail.py --credentials "C:\Users\YOUR_NAME\Downloads\client_secret.json" --email "you@gmail.com"
+```
 
-## Usage
+7. Sign in with the intended Gmail account in the browser and grant the requested permissions. This setup does not send an email.
+8. The helper creates `data/gmail_oauth.toml` containing four private configuration values. Copy those lines directly into your local `.streamlit/secrets.toml` or Streamlit dashboard's Secrets editor. To renew a token, run the helper with `--overwrite`.
 
-1. Enter a natural-language request containing the intended recipient and email purpose.
-2. Generate a draft.
-3. Edit the email manually or provide feedback for AI revision.
-4. Review the final recipient, subject and body.
-5. Explicitly approve delivery or cancel the workflow.
-6. View the delivery result. SMTP acceptance does not guarantee inbox delivery.
+Google external apps in Testing generally receive refresh tokens that expire after seven days. Reauthorize when necessary. For longer-term operation, review Google's publishing and applicable verification requirements. Do not ignore or try to bypass OAuth warnings or organizational policies.
 
-## Streamlit Deployment
+Official references: [Gmail API setup](https://developers.google.com/workspace/gmail/api/quickstart/python), [OAuth token lifetime](https://developers.google.com/identity/protocols/oauth2).
 
-1. Push the repository to GitHub.
-2. Sign in to [Streamlit Community Cloud](https://share.streamlit.io/).
-3. Select this repository, the `main` branch, and `app.py` as the entry point; choose Python 3.12 if available.
-4. Deploy the public portfolio version in offline demo mode without secrets.
-5. For a private live deployment, restrict app visibility and configure the required variables in Streamlit's Secrets settings using TOML syntax. Keep the recipient allowlist narrow.
+### 3. Configure live mode
 
-Live SMTP requires network access to Gmail on port 587. Use local or private hosting if the deployment environment restricts SMTP.
+For local use, create a private `.streamlit/secrets.toml`. For cloud use, enter the following in the Streamlit dashboard Secrets editor (TOML). Replace the four Gmail values with the values generated by the helper.
 
-## Testing
+```toml
+APP_MODE = "live"
+GROQ_API_KEY = "YOUR_NEW_GROQ_KEY"
+GROQ_MODEL = "openai/gpt-oss-20b"
+APP_ACCESS_CODE = "YOUR_PRIVATE_ACCESS_CODE"
+
+EMAIL_TRANSPORT = "gmail_api"
+SENDER_EMAIL = "you@gmail.com"
+ALLOWED_RECIPIENTS = "you@gmail.com"
+GMAIL_CLIENT_ID = "FROM_OAUTH_HELPER"
+GMAIL_CLIENT_SECRET = "FROM_OAUTH_HELPER"
+GMAIL_REFRESH_TOKEN = "FROM_OAUTH_HELPER"
+LEDGER_PATH = "data/delivery.sqlite3"
+```
+
+Start by allowing only your own address. For trusted recipients, use comma-separated addresses. An empty allowlist permits only the sender's own address; wildcards are not supported. Never put actual credentials in Git, screenshots or chat.
+
+For local SMTP instead, set `EMAIL_TRANSPORT = "smtp"`, `SENDER_EMAIL` and `SMTP_APP_PASSWORD` (a Gmail app password, not the normal password), and omit Gmail API credentials. SMTP requires outbound port 587 and verified STARTTLS. The legacy names `SMTP_EMAIL` and `SMTP_ALLOWED_RECIPIENTS` are accepted when the new names are absent.
+
+| Mode | Drafting | Delivery |
+|---|---|---|
+| Demo without Groq key | Offline template | Simulated |
+| Demo with Groq key and access code | Groq AI | Simulated |
+| Live | Groq AI | Real Gmail API or SMTP |
+
+## Deploy on Streamlit Community Cloud
+
+1. Push the project source to GitHub. Do not include your private credentials, OAuth files, .env, data folder or virtual environment.
+2. Open [Streamlit Community Cloud](https://share.streamlit.io/), deploy the repository's `main` branch with entry point `app.py` and Python 3.12. If updating an existing app, a GitHub push will update it.
+3. For public portfolio access, keep demo mode without secrets. For live sending, first restrict the app to authorized viewers in Settings → Sharing, and verify private access.
+4. Paste the live TOML shown above into Settings → Secrets; save and reboot.
+5. Unlock the workspace, generate a new email with your exact allowlisted address, review the recipient/subject/body, check the approval box, and select **Approve & send**.
+6. Confirm the result in Gmail Sent. A successful provider response indicates acceptance, not guaranteed inbox arrival.
+
+Gmail HTTPS delivery avoids reliance on outbound SMTP port 587. Live success still requires your valid OAuth grant, enabled Gmail API, network access and available provider quota.
+
+## Tests
 
 ```bash
 python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The test suite covers human approval, feedback, validation, cancellation, duplicate-attempt prevention, mocked SMTP transport, and the Streamlit demo workflow. Tests don't require live credentials or send real emails.
+Tests mock external AI and delivery providers; they do not send real email. They cover review, revision, explicit approval, cancellation, allowlisting, SMTP failures, Gmail API acceptance/errors, mode switching, and duplicate-attempt prevention.
 
-## Design Notes
+## Deployment and safety notes
 
-- Workflow checkpoints are session/process-local; SQLite records delivery claims but hosted local storage may be ephemeral.
-- The delivery claim prevents automatic replay of a workflow ID; it does not guarantee exactly-once email delivery. Check Gmail Sent before retrying an uncertain outcome.
-- The access code is a basic private-workspace gate, not a production multi-user authentication system.
-
+This is a personal, single-owner project. The compiled graph and draft history are session-local; reboot clears them. Configuration changes reset the graph and access grant rather than reusing a stale delivery transport. SQLite prevents a second delivery attempt for the same workflow ID while its database persists, but Streamlit Cloud storage may be ephemeral; this is not a distributed exactly-once delivery system. If delivery is uncertain or the workflow was interrupted after approval, check Gmail Sent before creating another email.

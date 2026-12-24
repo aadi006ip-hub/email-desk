@@ -13,3 +13,10 @@ data/
 .ipynb_checkpoints/
 .DS_Store
 .vscode/
+# OAuth credentials, tokens and accidental terminal files
+credentials.json
+client_secret*.json
+token.json
+gmail_oauth.toml
+e of Email Desk*
+*.zip

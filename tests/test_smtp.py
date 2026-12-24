@@ -7,7 +7,7 @@ from send_email import EmailDelivery, send_mail
 
 
 def live_settings():
-    return Settings(mode="live", smtp_email="owner@example.com", smtp_app_password="x" * 16,
+    return Settings(mode="live", transport="smtp", sender_email="owner@example.com", smtp_app_password="x" * 16,
                     allowed_recipients=("target@example.com",))
 
 
@@ -63,3 +63,20 @@ def test_quit_failure_after_accepted_send_does_not_change_success():
     server.quit.side_effect = smtplib.SMTPServerDisconnected("Connection closed")
     with patch("send_email.smtplib.SMTP", return_value=server):
         assert send_mail("target@example.com", "Subject", "Body", settings=live_settings()).status == "sent"
+
+
+def test_smtp_timeout_before_send_returns_failed_not_none():
+    with patch("send_email.smtplib.SMTP", side_effect=TimeoutError("timeout")):
+        result = send_mail("target@example.com", "Subject", "Body", settings=live_settings())
+        assert result.status == "failed"
+        assert "connect" in result.message
+
+
+def test_smtp_tls_failure_never_sends():
+    server = MagicMock()
+    server.starttls.side_effect = smtplib.SMTPServerDisconnected("TLS handshake failed")
+    with patch("send_email.smtplib.SMTP", return_value=server):
+        result = send_mail("target@example.com", "Subject", "Body", settings=live_settings())
+        assert result.status == "failed"
+        assert "starttls" in result.message
+        server.send_message.assert_not_called()

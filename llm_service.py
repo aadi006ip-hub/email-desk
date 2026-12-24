@@ -42,12 +42,12 @@ class GroqComposer:
         ])
 
     def revise(self, state: EmailState) -> DraftEmail:
-        data = {k: state.get(k, "") for k in ("question", "sender_name", "recipient_name", "mail_reason", "subject", "body", "feedback")}
+        data = {k: state.get(k, "") for k in ("question", "sender_name", "recipient_name", "recipient_email", "mail_reason", "subject", "body", "feedback")}
         return self.writer.invoke([
             ("system", "Revise the existing email using the latest feedback. Preserve all unaffected details and wording. "
-             "If the feedback provides a name or other missing detail, replace the matching placeholder precisely. "
+             "If the feedback provides a name or other missing detail, replace the matching placeholder precisely; keep the edited draft as the source of truth. "
              "Do not invent facts, dates, attachments or commitments. Return only the revised subject and plain-text body. "
-             "Do not route, approve or send anything."),
+             "Do not change the actual recipient address, route, approve or send anything."),
             ("human", json.dumps(data, ensure_ascii=False)),
         ])
 

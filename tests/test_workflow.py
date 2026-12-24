@@ -166,3 +166,35 @@ def test_none_resume_library_rejects_without_sending(setup):
     except (ValueError, RuntimeError, UnboundLocalError):
         pass
     delivery.send.assert_not_called()
+
+
+def test_missing_transport_result_does_not_leave_approved_state(setup):
+    graph, delivery, ledger = setup
+    delivery.send.return_value = None
+    data = start(graph)
+    result = review(graph, "approve", confirmed=True, body="Final body")
+    assert result["status"] == "uncertain"
+    assert ledger.result(data["workflow_id"]).status == "uncertain"
+    delivery.send.assert_called_once()
+
+
+def test_delivery_exception_is_recorded(setup):
+    graph, delivery, ledger = setup
+    delivery.send.side_effect = RuntimeError("unexpected failure")
+    data = start(graph)
+    result = review(graph, "approve", confirmed=True, body="Final body")
+    assert result["status"] == "uncertain"
+    assert ledger.result(data["workflow_id"]).status == "uncertain"
+
+
+def test_preexisting_ledger_migrates_without_removing_claim(tmp_path):
+    import sqlite3
+    path = str(tmp_path / "old.sqlite")
+    with sqlite3.connect(path) as conn:
+        conn.execute("CREATE TABLE delivery_attempts(workflow_id TEXT PRIMARY KEY, status TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")
+        conn.execute("INSERT INTO delivery_attempts(workflow_id,status) VALUES('old','claimed')")
+    ledger = DeliveryLedger(path)
+    assert not ledger.claim("old")
+    assert ledger.result("old").status == "uncertain"
+    ledger.finish("old", "sent", "Accepted")
+    assert ledger.result("old").message == "Accepted"

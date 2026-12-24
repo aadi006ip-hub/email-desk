@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from uuid import uuid4
+import re
 
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
@@ -10,7 +11,7 @@ from pydantic import ValidationError
 
 from ledger import DeliveryLedger
 from llm_service import Composer
-from schemas import ApprovedEmail, EmailState, ReviewDecision
+from schemas import ApprovedEmail, DeliveryResult, EmailState, ReviewDecision
 from send_email import EmailDelivery
 
 
@@ -28,10 +29,12 @@ def build_graph(composer: Composer, delivery: EmailDelivery, ledger: DeliveryLed
     def retriever_node(state: EmailState) -> dict:
         try:
             details = composer.extract(state["question"])
-            # Never trust a model to invent/change a destination: it must appear in the request.
-            address = details.recipient_email.strip()
-            if address.lower() not in state["question"].lower():
-                address = ""
+            # Only exact addresses explicitly present in the request are eligible.
+            explicit = re.findall(r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", state["question"])
+            unique = {item.casefold(): item for item in explicit}
+            address = unique.get(details.recipient_email.strip().casefold(), "")
+            if not address and len(unique) == 1:
+                address = next(iter(unique.values()))
             return {"recipient_name": details.recipient_name, "recipient_email": address,
                     "mail_reason": details.mail_reason or state["question"]}
         except Exception:
@@ -106,11 +109,13 @@ def build_graph(composer: Composer, delivery: EmailDelivery, ledger: DeliveryLed
         except Exception:
             return {"status": "failed", "res": "Could not record delivery safely. Nothing was sent."}
         try:
-            result = delivery.send(draft)
+            # A missing or malformed transport result must never crash the graph after a claim.
+            result = DeliveryResult.model_validate(delivery.send(draft))
         except Exception:
-            return {"status": "uncertain", "res": "Delivery outcome unknown. Check Gmail Sent before trying again."}
+            result = DeliveryResult(status="uncertain",
+                message="Delivery outcome unknown. Check Gmail Sent before trying again.")
         try:
-            ledger.finish(state["workflow_id"], result.status)
+            ledger.finish(state["workflow_id"], result.status, result.message)
         except Exception:
             # Claim remains; prevent repeated delivery even if outcome recording fails.
             pass
