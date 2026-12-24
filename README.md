@@ -1,8 +1,33 @@
-# Email Desk
+<p align="center">
+  <img src="assets/email-desk-logo.png" alt="Email Desk logo" width="140">
+</p>
+<h1 align="center">Email Desk</h1>
+<h3 align="center">Agentic AI Email Assistant</h3>
+<p align="center">Draft. Review. Deliver.</p>
 
-**Live application:** [Open Email Desk on Streamlit Cloud](https://email-desk-2zezdrugnbu5vttzxkgnxy.streamlit.app/)
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3776AB?style=flat&amp;logo=python&amp;logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/LangGraph-167B86?style=flat&amp;logo=langgraph&amp;logoColor=white" alt="LangGraph">
+  <img src="https://img.shields.io/badge/LangChain-188669?style=flat&amp;logo=langchain&amp;logoColor=white" alt="LangChain">
+  <img src="https://img.shields.io/badge/Groq%20LLM-F55036?style=flat" alt="Groq LLM">
+  <img src="https://img.shields.io/badge/Gmail%20API-EA4335?style=flat&amp;logo=gmail&amp;logoColor=white" alt="Gmail API">
+  <img src="https://img.shields.io/badge/OAuth%202.0-445B78?style=flat" alt="OAuth 2.0">
+  <img src="https://img.shields.io/badge/SQLite-1867A0?style=flat&amp;logo=sqlite&amp;logoColor=white" alt="SQLite">
+  <img src="https://img.shields.io/badge/Streamlit-FF4B4B?style=flat&amp;logo=streamlit&amp;logoColor=white" alt="Streamlit">
+</p>
 
-> The live workspace is access-controlled. Contact the project owner for authorized access.
+<p align="center">&nbsp;</p>
+<p align="center">
+  <a href="https://email-desk-2zezdrugnbu5vttzxkgnxy.streamlit.app/">
+    <img src="https://img.shields.io/badge/LAUNCH%20EMAIL%20DESK-713DE0?style=for-the-badge&amp;logo=streamlit&amp;logoColor=white" alt="Launch Email Desk">
+  </a>
+</p>
+
+<p align="center"><sub>The live workspace requires authorized access.</sub></p>
+
+---
+
+## Overview
 
 Email Desk is an agentic AI email assistant that turns natural-language requests into email drafts, supports manual edits and AI revisions, and sends the final email only after explicit human approval.
 
