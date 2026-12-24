@@ -38,6 +38,7 @@ def test_live_ui_approval_and_allowlist(monkeypatch, tmp_path):
         "APP_MODE": "live", "GROQ_API_KEY": "mock-key", "APP_ACCESS_CODE": "a" * 24,
         "EMAIL_TRANSPORT": "gmail_api", "SENDER_EMAIL": "owner@example.com",
         "ALLOWED_RECIPIENTS": "owner@example.com", "GMAIL_CLIENT_ID": "id",
+        "ALLOW_ANY_RECIPIENT": "false",
         "GMAIL_CLIENT_SECRET": "secret", "GMAIL_REFRESH_TOKEN": "refresh",
         "LEDGER_PATH": str(tmp_path / "live.sqlite"),
     }.items():

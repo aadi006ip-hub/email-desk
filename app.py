@@ -216,7 +216,10 @@ with right:
     st.markdown("### Safety")
     st.caption("Human approval binds the actual recipient, subject and message. A delivery claim prevents replay of the same workflow.")
     if settings.live:
-        st.caption("Live sends are limited to the configured recipient allowlist.")
+        if settings.allow_any_recipient:
+            st.caption("Send to any valid recipient after explicit approval.")
+        else:
+            st.caption("Live sends are limited to the configured recipient allowlist.")
     else:
         st.caption("Demo mode never contacts Gmail.")
 
@@ -252,7 +255,10 @@ with left:
         if status == "review":
             st.caption("Review and edit the exact content below. Nothing will be sent until you approve it.")
             if settings.live:
-                st.caption("Use an address in your allowed recipient list. Blank allowlist permits only your own sender address.")
+                if settings.allow_any_recipient:
+                    st.caption("Enter any valid recipient email address.")
+                else:
+                    st.caption("Use an address in your allowed recipient list.")
                 st.caption(f"Sending from: {settings.sender_email}")
             revision = state.get("revision", 0)
             with st.form(f"review-{active}-{revision}"):

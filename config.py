@@ -15,7 +15,7 @@ CONFIG_KEYS = (
     "APP_MODE", "GROQ_API_KEY", "GROQ_MODEL", "EMAIL_TRANSPORT", "SENDER_EMAIL",
     "ALLOWED_RECIPIENTS", "GMAIL_CLIENT_ID", "GMAIL_CLIENT_SECRET",
     "GMAIL_REFRESH_TOKEN", "SMTP_APP_PASSWORD", "APP_ACCESS_CODE", "LEDGER_PATH",
-    "SMTP_EMAIL", "SMTP_ALLOWED_RECIPIENTS",  # backwards-compatible names
+    "SMTP_EMAIL", "SMTP_ALLOWED_RECIPIENTS", "ALLOW_ANY_RECIPIENT",  # backwards-compatible names
 )
 GMAIL_SEND_SCOPE = "https://www.googleapis.com/auth/gmail.send"
 GMAIL_SCOPES = (GMAIL_SEND_SCOPE, "openid", "https://www.googleapis.com/auth/userinfo.email")
@@ -42,6 +42,7 @@ class Settings:
     access_code: str = field(default="", repr=False)
     allowed_recipients: tuple[str, ...] = ()
     ledger_path: str = "data/delivery.sqlite3"
+    allow_any_recipient: bool = False
 
     @classmethod
     def from_env(cls, overrides: Mapping[str, object] | None = None) -> "Settings":
@@ -75,6 +76,7 @@ class Settings:
             access_code=get("APP_ACCESS_CODE"),
             allowed_recipients=tuple(x.strip() for x in allowlist.split(",") if x.strip()),
             ledger_path=get("LEDGER_PATH", "data/delivery.sqlite3"),
+            allow_any_recipient=get("ALLOW_ANY_RECIPIENT", "false").strip().lower() == "true",
         )
 
     @property
@@ -119,8 +121,17 @@ class Settings:
     def recipient_allowed(self, recipient: str) -> bool:
         try:
             actual = normalize_address(recipient).casefold()
+
+            if self.allow_any_recipient:
+                return True
+
             allowed = self.allowed_recipients or (self.sender_email,)
-            return actual in {normalize_address(x).casefold() for x in allowed}
+
+            return actual in {
+                normalize_address(x).casefold()
+                for x in allowed
+            }
+
         except ValueError:
             return False
 
