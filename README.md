@@ -23,8 +23,6 @@
   </a>
 </p>
 
-<p align="center"><sub>The live workspace requires authorized access.</sub></p>
-
 ---
 
 ## Overview
