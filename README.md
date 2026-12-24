@@ -1,5 +1,9 @@
 # Email Desk
 
+**Live application:** [Open Email Desk on Streamlit Cloud](https://email-desk-2zezdrugnbu5vttzxkgnxy.streamlit.app/)
+
+> The live workspace is access-controlled. Contact the project owner for authorized access.
+
 Email Desk is an agentic AI email assistant that turns natural-language requests into email drafts, supports manual edits and AI revisions, and sends the final email only after explicit human approval.
 
 ## Features
@@ -7,7 +11,7 @@ Email Desk is an agentic AI email assistant that turns natural-language requests
 - Groq-powered recipient extraction, drafting and feedback-based revision.
 - LangGraph workflow with human-in-the-loop interruption and conditional routing.
 - Gmail API delivery via HTTPS and OAuth 2.0 (recommended for Streamlit Cloud); optional Gmail STARTTLS for local use.
-- Recipient allowlist, validated drafts, sender-account verification and SQLite delivery claims.
+- Dynamic recipients in private live mode, configurable recipient allowlist, validated drafts, sender-account verification and SQLite delivery claims.
 - Private access-code gate, session-local conversation history, and a credential-free demo.
 
 **Tech stack:** Python, LangGraph, LangChain, Groq (GPT-OSS 20B), Streamlit, Pydantic, Gmail API, OAuth 2.0, SMTP, SQLite, Pytest.
@@ -112,13 +116,14 @@ APP_ACCESS_CODE = "YOUR_PRIVATE_ACCESS_CODE"
 EMAIL_TRANSPORT = "gmail_api"
 SENDER_EMAIL = "you@gmail.com"
 ALLOWED_RECIPIENTS = "you@gmail.com"
+ALLOW_ANY_RECIPIENT = "false"
 GMAIL_CLIENT_ID = "FROM_OAUTH_HELPER"
 GMAIL_CLIENT_SECRET = "FROM_OAUTH_HELPER"
 GMAIL_REFRESH_TOKEN = "FROM_OAUTH_HELPER"
 LEDGER_PATH = "data/delivery.sqlite3"
 ```
 
-Start by allowing only your own address. For trusted recipients, use comma-separated addresses. An empty allowlist permits only the sender's own address; wildcards are not supported. Never put actual credentials in Git, screenshots or chat.
+Start by allowing only your own address. For trusted recipients, use comma-separated addresses. An empty allowlist permits only the sender's own address; wildcards are not supported. For a private, single-owner live workspace, set `ALLOW_ANY_RECIPIENT = "true"` to send to any valid recipient entered in the prompt or review form, still requiring explicit approval. Keep the application private when enabling this option. Never put actual credentials in Git, screenshots or chat.
 
 For local SMTP instead, set `EMAIL_TRANSPORT = "smtp"`, `SENDER_EMAIL` and `SMTP_APP_PASSWORD` (a Gmail app password, not the normal password), and omit Gmail API credentials. SMTP requires outbound port 587 and verified STARTTLS. The legacy names `SMTP_EMAIL` and `SMTP_ALLOWED_RECIPIENTS` are accepted when the new names are absent.
 
@@ -134,7 +139,7 @@ For local SMTP instead, set `EMAIL_TRANSPORT = "smtp"`, `SENDER_EMAIL` and `SMTP
 2. Open [Streamlit Community Cloud](https://share.streamlit.io/), deploy the repository's `main` branch with entry point `app.py` and Python 3.12. If updating an existing app, a GitHub push will update it.
 3. For public portfolio access, keep demo mode without secrets. For live sending, first restrict the app to authorized viewers in Settings → Sharing, and verify private access.
 4. Paste the live TOML shown above into Settings → Secrets; save and reboot.
-5. Unlock the workspace, generate a new email with your exact allowlisted address, review the recipient/subject/body, check the approval box, and select **Approve & send**.
+5. Unlock the workspace, generate a new email with a permitted recipient address, review the recipient/subject/body, check the approval box, and select **Approve & send**.
 6. Confirm the result in Gmail Sent. A successful provider response indicates acceptance, not guaranteed inbox arrival.
 
 Gmail HTTPS delivery avoids reliance on outbound SMTP port 587. Live success still requires your valid OAuth grant, enabled Gmail API, network access and available provider quota.
